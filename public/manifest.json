@@ -1,0 +1,24 @@
+{
+    "name": "LOS 2026",
+    "short_name": "LOS26",
+    "description": "Life Operating System 2026",
+    "start_url": "/",
+    "id": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#09090b",
+    "theme_color": "#09090b",
+    "icons": [
+        {
+            "src": "/assets/brand/icon.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/assets/brand/icon.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

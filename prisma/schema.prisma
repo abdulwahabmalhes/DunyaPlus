@@ -1,0 +1,637 @@
+// Prisma Schema for Life Operating System
+// MongoDB Database
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== User Model ====================
+model User {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  email         String?   @unique
+  username      String    @unique
+  password      String
+  name          String?
+  role          String    @default("user") // "admin" | "user"
+  isActive      Boolean   @default(true)
+  subscriptionStatus String @default("trial") // "trial" | "active" | "expired"
+  subscriptionExpiry String? // ISO date when subscription expires
+  subscriptionAmount Float?  // Amount paid for subscription
+  
+  // Profile & Localization
+  job           String?
+  age           Int?
+  country       String?
+  currency      String?   @default("AED") // Default currency
+  emailNotifications Boolean @default(true)
+
+  // Gamification & Onboarding
+  xp            Int       @default(0)
+  level         Int       @default(1)
+  onboardingSeen Boolean  @default(false)
+  lastReportGenerated String? // ISO date of last weekly report
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  tasks         Task[]
+  habits        Habit[]
+  habitLogs     HabitLog[]
+  finance       Finance[]
+  dailyLogs     DailyLog[]
+  socialGoals   SocialGoal[]
+  socialContent SocialContent[]
+  education     Education[]
+  youtubeVideos YouTubeVideo[]
+  podcasts      Podcast[]
+  prayerLogs    PrayerLog[]
+  events        Event[]
+  religiousTasks ReligiousTask[]
+  settings      Settings?
+  
+  // Goals Relations
+  annualGoals   AnnualGoal[]
+  goalCategories GoalCategory[]
+
+  // Health Relations
+  weightRecords WeightRecord[]
+  meals         Meal[]
+  waterLogs     WaterLog[]
+  quranProgress QuranProgress[]
+  teachingServices TeachingService[]
+  teachingSales    TeachingSale[]
+  projects         Project[]
+  clients          Client[]
+  workSessions     WorkSession[]
+  books            Book[]
+  languageLogs     LanguageLog[]
+  notes            Note[]
+  workTasks        WorkTask[]
+  
+  // Ramadan Relations
+  ramadanDailyLogs RamadanDailyLog[]
+  ramadanGoals     RamadanGoal[]
+  ramadanSadaqas   RamadanSadaqa[]
+}
+
+// ... (existing Task, Habit, etc. models kept same)
+
+// ==================== Yearly Goals ====================
+model GoalCategory {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name      String
+  color     String
+  isDefault Boolean  @default(false)
+  
+  goals     AnnualGoal[]
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AnnualGoal {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId  String?  @db.ObjectId
+  category    GoalCategory? @relation(fields: [categoryId], references: [id])
+  
+  text        String
+  isCompleted Boolean  @default(false)
+  position    Int      @default(0)
+  year        Int      @default(2026)
+  targetAmount Float?   // For financial targets linking
+  deadline    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, year])
+}
+
+// ... (rest of models)
+
+// ==================== Tasks ====================
+model Task {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String    @db.ObjectId
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title       String
+  description String?
+  date        String    // Format: YYYY-MM-DD
+  priority    String    // "low" | "medium" | "high"
+  completed   Boolean   @default(false)
+  category    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, date])
+}
+
+// ==================== Habits ====================
+model Habit {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String     @db.ObjectId
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title       String
+  icon        String?
+  color       String?
+  type        String     @default("good") // "good" | "bad"
+  isArchived  Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  logs        HabitLog[]
+
+  @@index([userId])
+}
+
+model HabitLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habitId   String   @db.ObjectId
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  
+  date      String   // Format: YYYY-MM-DD
+  completed Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+  @@index([habitId, date])
+}
+
+// ==================== Finance ====================
+model Finance {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type        String   // "income" | "expense"
+  amount      Float
+  category    String
+  description String?
+  date        String   // Format: YYYY-MM-DD
+  weddingFundAmount Float?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+// ==================== Daily Logs ====================
+model DailyLog {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String   @db.ObjectId
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  date         String   // Format: YYYY-MM-DD
+  achievements String?
+  notes        String?
+  moodRating   Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+// ==================== Social Media ====================
+model SocialGoal {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  platform    String   // "YouTube" | "Instagram" | "TikTok" | "LinkedIn" | etc.
+  metric      String   @default("posts")
+  currentValue Float   @default(0)
+  targetValue  Float
+  frequency    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model SocialContent {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  platform    String
+  title       String
+  description String?
+  date        String   // Format: YYYY-MM-DD
+  status      String   @default("planned") // "planned" | "posted"
+  url         String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+// ==================== Education ====================
+model Education {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String   @db.ObjectId
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  courseTitle  String
+  platform     String
+  progress     Int      @default(0)
+  totalHours   Int?
+  completedHours Int?
+  status       String   @default("in-progress") // "not-started" | "in-progress" | "completed"
+  certificateUrl String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ==================== Cultural Content ====================
+model Book {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title           String
+  author          String
+  format          String   @default("physical") // physical, digital, audio
+  coverUrl        String?
+  link            String?
+  status          String   @default("reading") // reading, completed, to_read
+  currentProgress Int      @default(0)
+  totalProgress   Int      @default(100)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model YouTubeVideo {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title       String
+  channel     String?
+  url         String?
+  status      String   @default("to_watch") // to_watch, watched
+  addedAt     String?  // ISO String
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Podcast {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title           String   // Podcast Name
+  episode         String   // Episode Title
+  creator         String?
+  url             String?
+  status          String   @default("listening") // listening, completed
+  currentProgress Int      @default(0)
+  totalDuration   Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model LanguageLog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  date        String   // Format: ISO String or YYYY-MM-DD
+  language    String
+  activity    String
+  duration    Int      // in minutes
+  createdAt   DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+// ==================== Second Brain (Notes) ====================
+model Note {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title       String
+  content     String
+  tags        String[]
+  isPinned    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ==================== Religious ====================
+model PrayerLog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  date        String   // Format: YYYY-MM-DD
+  fajr        Boolean  @default(false)
+  dhuhr       Boolean  @default(false)
+  asr         Boolean  @default(false)
+  maghrib     Boolean  @default(false)
+  isha        Boolean  @default(false)
+  sunnah      Boolean  @default(false)
+  fasting     Boolean  @default(false)
+  quranPages  Int      @default(0)
+  dhikr       Boolean  @default(false)
+  customTasks String[] // IDs or names of completed custom tasks
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+// ==================== Events ====================
+model Event {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title       String
+  description String?
+  start       String   // ISO String
+  end         String   // ISO String
+  type        String   @default("meeting") // "meeting" | "work" | "personal" | "deadline" | "task" | "event" | "reminder"
+  status      String   @default("scheduled") // "scheduled" | "completed" | "cancelled" | "pending"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, start])
+}
+
+// ==================== Health ====================
+model WeightRecord {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   // Format: YYYY-MM-DD
+  weight    Float
+  unit      String   @default("kg")
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model Meal {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date        String   // Format: YYYY-MM-DD
+  type        String   // "breakfast" | "lunch" | "dinner" | "snack"
+  description String
+  calories    Int?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model WaterLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date        String   // Format: YYYY-MM-DD
+  amount    Int      // in cups
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+// ==================== Settings ====================
+model Settings {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @unique @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  userName    String?
+  sectionVisibility Json?
+  sectionLabels Json?
+  healthGoals Json?     // { startWeight: number, targetWeight: number }
+  culturalGoals Json?   // { booksTarget: number, podcastsTarget: number, youtubeTarget: number, languageGoal: string }
+  ramadanStartDate String? // ISO Date
+  ramadanModeEnabled Boolean?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ReligiousTask {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  type        String   @default("quran") // quran, adhkar, other
+  isDaily     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model QuranProgress {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  surahNumber     Int
+  surahNameAr     String
+  surahNameEn     String
+  totalVerses     Int
+  memorizedVerses Int      @default(0)
+  status          String   @default("memorizing") // "memorizing" | "completed"
+  lastRevisionDate String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, surahNumber])
+}
+
+model TeachingService {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title       String
+  description String?
+  currentPrice Float
+  currency    String   @default("USD")
+  type        String   @default("service") // consultation, service, digital_product, course
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sales       TeachingSale[]
+  @@index([userId])
+}
+
+model TeachingSale {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  serviceId       String   @db.ObjectId
+  service         TeachingService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  
+  studentName     String
+  amountPaid      Float
+  currency        String
+  enrollmentDate  String   // ISO Date
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  @@index([userId, serviceId])
+}
+
+model Client {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String
+  phone       String?
+  email       String?
+  companyName String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  projects    Project[]
+  @@index([userId])
+}
+
+model Project {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  clientId        String?  @db.ObjectId
+  client          Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  clientName      String?  // Cache name for quick display
+  
+  title           String
+  value           Float    @default(0)
+  paidAmount      Float    @default(0)
+  currency        String   @default("AED")
+  status          String   @default("lead") // lead, negotiation, active, completed
+  serviceDetails  String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, clientId])
+}
+
+model WorkSession {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  description     String
+  date            String   // YYYY-MM-DD
+  startTime       String?  // ISO String
+  durationMinutes Int
+  createdAt       DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+// ==================== Work Tasks (Employment) ====================
+model WorkTask {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title           String
+  companyName     String
+  date            String   // YYYY-MM-DD
+  isCompleted     Boolean  @default(false)
+  durationMinutes Int?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+// ==================== Ramadan ====================
+model RamadanDailyLog {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  ramadanDay      Int
+  date            String   // Format: YYYY-MM-DD
+  
+  // Worship
+  taraweeh        Boolean  @default(false)
+  taraweehRakaat  Int      @default(0) // 8, 12, 20
+  qiyam           Boolean  @default(false)
+  quranPages      Int      @default(0)
+  
+  // Azkar
+  morningAzkar    Boolean  @default(false)
+  eveningAzkar    Boolean  @default(false)
+  preFtarDua      Boolean  @default(false)
+  tasbihCount     Int      @default(0)
+  
+  // Meals & Health
+  suhoorMeal      String?
+  iftarMeal       String?
+  waterCups       Int      @default(0)
+  
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, ramadanDay])
+  @@index([userId, date])
+}
+
+model RamadanGoal {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String   @db.ObjectId
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title         String
+  type          String   @default("personal") // quran, worship, charity, personal
+  targetValue   Float
+  currentValue  Float    @default(0)
+  unit          String?  // e.g. "khatma", "rakaa", "AED"
+  isCompleted   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model RamadanSadaqa {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String   @db.ObjectId
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  amount        Float
+  currency      String   @default("AED")
+  description   String?
+  type          String   @default("sadaqa") // sadaqa, zakat_fitr, fidya
+  date          String   // Format: YYYY-MM-DD
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}

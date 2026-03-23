@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #F5F7FA;
+    /* Soft Neutral */
+    --foreground: #0F1123;
+    /* Dark Background as text */
+    --card: #ffffff;
+    --card-foreground: #0F1123;
+    --popover: #ffffff;
+    --popover-foreground: #0F1123;
+    --primary: #2DBE9E;
+    /* Growth Accent */
+    --primary-foreground: #ffffff;
+    --secondary: #e2e8f0;
+    --secondary-foreground: #0F1123;
+    --muted: #e2e8f0;
+    --muted-foreground: #64748b;
+    --accent: #e2e8f0;
+    --accent-foreground: #0F1123;
+    --destructive: #ef4444;
+    --destructive-foreground: #fafafa;
+    --border: #cbd5e1;
+    --input: #cbd5e1;
+    --ring: #2DBE9E;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: #0F1123;
+    /* Background Dark */
+    --foreground: #F5F7FA;
+    /* Soft Neutral as text */
+    --card: #1E1F3B;
+    /* Primary Dark */
+    --card-foreground: #F5F7FA;
+    --popover: #0F1123;
+    --popover-foreground: #F5F7FA;
+    --primary: #2DBE9E;
+    /* Growth Accent */
+    --primary-foreground: #0F1123;
+    --secondary: #1E1F3B;
+    --secondary-foreground: #F5F7FA;
+    --muted: #1E1F3B;
+    --muted-foreground: #94a3b8;
+    --accent: #1E1F3B;
+    --accent-foreground: #F5F7FA;
+    --destructive: #991b1b;
+    --destructive-foreground: #fafafa;
+    --border: #1E1F3B;
+    --input: #1E1F3B;
+    --ring: #2DBE9E;
+  }
+
+
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+/* Utilities */
+.glass {
+  background: rgba(24, 24, 27, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 100vh;
+}
+
+@media (max-width: 768px) {
+  .layout-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Improve Mobile Touch Targets */
+  button,
+  a {
+    min-height: 48px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Smooth Scrolling for Mobile */
+  html {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Mobile Content Spacing */
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* Custom Scrollbar for better visibility */
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  opacity: 0.5;
+  border-radius: 10px;
+}
